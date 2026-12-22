@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IB 학습자상 연결하기</title>
+<meta name="claude:search" content="IB 학습자상 10가지와 학교·생활 속 실천 사례 20개를 선으로 잇는 짝 맞추기 학습 게임. 왼쪽 캐릭터 카드를 끌어 오른쪽 사례에 연결하면 효과음이 나고, 끝나면 틀린 것만 다시 풀 수 있다. 파란 바탕에 흰 놀이판과 색색의 캐릭터가 있는 화면. IB learner profile matching game, drag to connect quiz.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2f6bdb,#101f47);--board:light-dark(#fff,#1a2c5c);--card:light-dark(#f1f4fb,#263b74);--ink:light-dark(#18233f,#f2f5ff);--soft:light-dark(#53607f,#b9c6ea);--line:light-dark(#c4cde2,#4a609f);--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,::before,::after{box-sizing:border-box}*{min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Noto Sans KR',sans-serif;word-break:keep-all;overflow-x:clip}
+main{max-width:980px;margin:auto;padding:18px 16px 28px}
+h1,h2,b,button{font-family:Jua,'Noto Sans KR',sans-serif;font-weight:400}
+button{font-size:17px;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;border-radius:22px;padding:6px 18px}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+.go{background:var(--sun);color:#18233f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;color:#fff}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.05;margin:0}
+.tools,.modes{display:flex;flex-wrap:wrap;gap:6px}
+.tools button{background:#ffffff2b;padding:6px 14px}
+.modes{background:#0002;border-radius:26px;padding:4px}
+.modes button[aria-pressed=true]{background:#fff;color:#1c3f8f}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;color:#fff;min-height:56px;margin:8px 0}
+@media(max-width:560px){header{gap:8px}header button{font-size:16px;padding:6px 11px!important}.bar{margin:4px 0}}
+#msg{margin:0;flex:1;font-size:17px;font-weight:500}
+#count{white-space:nowrap;font-family:Jua,sans-serif;font-size:18px}
+</style>
+<header><h1>IB 학습자상 연결하기</h1>
+<div class="tools"><button id="hint">힌트</button><button id="book">자료 보기</button><button id="snd" aria-pressed="true">소리 켜짐</button><button id="again">처음부터</button></div>
+<div class="modes" role="group" aria-label="사례 고르기"><button data-m="0">학교에서</button><button data-m="1">생활 속에서</button><button data-m="2">모두 섞기</button></div>
+</header>
+<div class="bar"><p id="msg" role="status">캐릭터를 끌어서 알맞은 사례에 연결하세요.</p><span id="count"></span><button class="go" id="next" hidden>다음 판</button></div>
+<style>
+#board{position:relative;background:var(--board);border-radius:28px;padding:16px;box-shadow:0 8px 0 #0003}
+#grid{display:grid;grid-template-columns:minmax(0,34fr) clamp(44px,15vw,170px) minmax(0,50fr);gap:12px 0}
+#wire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke-width:7;stroke-linecap:round}
+.card{position:relative;background:var(--card);border-radius:18px;min-height:88px;width:100%;padding:8px 18px;display:flex;align-items:center;gap:12px;text-align:left;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .15s,background .2s;cursor:grab}
+.L{grid-column:1;touch-action:none;font-size:clamp(16px,2.4vw,21px);line-height:1.2}
+.R{grid-column:3;touch-action:pan-y;font:500 clamp(15px,2vw,17px)/1.4 'Noto Sans KR',sans-serif}
+.R small{display:block;font-size:13px;color:var(--soft)}
+.L svg{width:64px;flex:none;pointer-events:none;overflow:visible}
+.card::after{content:"";position:absolute;top:50%;width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--board);border:5px solid var(--line)}
+.L::after{right:0}.R::after{left:0}
+.on,.over{box-shadow:inset 0 0 0 4px var(--c,var(--line))}
+.on::after,.over::after{border-color:var(--c)}
+.done{cursor:default;background:color-mix(in srgb,var(--c) 20%,var(--board))}
+.done::after{background:var(--c);border-color:var(--c)}
+.done svg{animation:hop .5s}
+.done .open{display:none}svg .shut{display:none}.done .shut{display:block}
+.bad{animation:shake .4s;box-shadow:inset 0 0 0 4px #e2504a}
+.tip{animation:glow .6s 3 alternate;box-shadow:inset 0 0 0 5px var(--sun)}
+@keyframes hop{40%{transform:translateY(-14px) rotate(-6deg)}70%{transform:translateY(0) scale(1.08,.92)}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes glow{to{box-shadow:inset 0 0 0 5px var(--sun),0 0 0 6px #ffd23f88}}
+@media(max-width:560px){#board{padding:12px;border-radius:22px}.L{flex-direction:column;justify-content:center;gap:2px;text-align:center;padding:6px 10px}.L svg{width:48px}.R{padding:8px 8px 8px 18px}}
+#end{text-align:center;padding:12px 4px}
+#end h2{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:10px 0}
+.crew{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.crew svg{width:clamp(48px,9vw,76px);overflow:visible}
+.crew .miss{opacity:.35}
+.list{list-style:none;margin:16px auto;padding:0;max-width:680px;text-align:left}
+.list li{padding:10px 0;border-top:2px solid var(--card)}.list b{font-size:19px;display:block;color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}.acts button:not(.go){background:var(--card)}
+.bit{position:fixed;width:12px;height:16px;border-radius:3px;top:-20px;pointer-events:none;z-index:9}
+</style>
+<section id="board"><div id="grid"></div><svg id="wire" aria-hidden="true"></svg></section>
+<style>
+dialog{border:0;border-radius:24px;background:var(--board);color:var(--ink);width:min(760px,calc(100% - 24px));max-height:86%;padding:20px}
+dialog::backdrop{background:#0a1532b0}
+dialog h2{margin:0;font-size:28px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ref{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:14px}
+.ref div{background:var(--card);border-radius:16px;padding:12px 14px}.ref b{font-size:20px;display:flex;align-items:center;gap:8px}.ref svg{width:44px;flex:none}
+.ref p{margin:8px 0 0}.ref small{display:block;font-size:13px;color:var(--soft)}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><div class="top"><h2 id="dt">학습자상 10가지</h2><button class="go" id="close">닫기</button></div><div class="ref" id="ref"></div></dialog>
+</main>
+<script>
+{
+// 이름, 색, [학교 사례, 생활 사례], 소품 그림
+const P=[
+['탐구하는 사람','#12a0a0',['수업 중 궁금한 점을 메모해 두었다가 직접 찾아보기','관심 있는 주제를 책이나 영상으로 더 깊이 알아보기'],'<path d="M54 54l8 9" stroke="#5b3b1e" stroke-width="5"/><circle cx="48" cy="46" r="10" fill="#d9f4ff" stroke="#18233f" stroke-width="3"/><path d="M43 44q2-4 6-4" stroke="#fff" stroke-width="3"/>'],
+['지식이 풍부한 사람','#3d6be0',['여러 과목에서 배운 내용을 서로 연결하여 정리하기','뉴스나 책을 보며 세상에서 일어나는 일에 관심 갖기'],'<path d="M36 46q8-4 14 1 6-5 14-1v15q-8-4-14 1-6-5-14-1z" fill="#fff" stroke="#18233f" stroke-width="3"/><path d="M50 47v15" stroke="#18233f" stroke-width="2.5"/>'],
+['사고하는 사람','#e89a00',['문제를 푸는 여러 방법을 비교하고 가장 좋은 방법 고르기','인터넷이나 AI 정보가 맞는지 한 번 더 확인하기'],'<path d="M50 20a9 9 0 1 1 7 0v5h-7z" fill="#fff3a8" stroke="#18233f" stroke-width="3"/><path d="M51 29h5" stroke="#18233f" stroke-width="3"/>'],
+['소통하는 사람','#e0488b',['모둠 활동에서 내 생각을 분명하게 말하기','친구의 이야기를 끝까지 듣고 공감하며 반응하기'],'<path d="M40 4h20q5 0 5 5v9q0 5-5 5H49l-7 7v-7q-6 0-6-5V9q0-5 4-5z" fill="#fff" stroke="#18233f" stroke-width="3"/><path d="M44 13.500h.1M50.500 13.500h.1M57 13.500h.1" stroke="#18233f" stroke-width="4"/>'],
+['원칙을 지키는 사람','#7a4fd0',['규칙을 지키고 맡은 역할을 끝까지 책임지기','보는 사람이 없어도 약속과 질서를 정직하게 지키기'],'<path d="M49 38l13 4q1 15-13 22-14-7-13-22z" fill="#ffd23f" stroke="#18233f" stroke-width="3"/><path d="M43 50l5 5 8-9" stroke="#18233f" stroke-width="3.500"/>'],
+['열린 마음을 지닌 사람','#ee6a28',['나와 다른 친구의 의견도 존중하며 받아들이기','다른 나라의 음식과 문화를 편견 없이 경험해 보기'],'<circle cx="51" cy="50" r="13" fill="#9adcff" stroke="#18233f" stroke-width="3"/><path d="M42 45q6-6 9 0t-3 7-6-7zM54 52q6-3 7 1t-6 6z" fill="#4cba6b"/>'],
+['배려하는 사람','#d94343',['도움이 필요한 친구에게 먼저 다가가기','가족과 이웃에게 고마운 마음 표현하기'],'<path d="M50 63Q34 52 37 44q4-8 13 0 9-8 13 0 3 8-13 19z" fill="#ffb3c8" stroke="#18233f" stroke-width="3"/>'],
+['도전하는 사람','#2e9e4f',['어려워 보이는 과제도 포기하지 않고 시도하기','해 보지 않은 운동이나 취미를 용기 있게 시작하기'],'<path d="M50 64V26" stroke="#5b3b1e" stroke-width="4"/><path d="M51 26q7-4 15 1v13q-8-5-15 0z" fill="#ff5a4d" stroke="#18233f" stroke-width="3"/>'],
+['균형잡힌 사람','#1f8cc9',['공부할 때는 집중하고 쉬는 시간에는 충분히 쉬기','스마트폰 시간을 정하고 운동과 잠도 챙기기'],'<path d="M10 10h44M32 10v7" stroke="#18233f" stroke-width="3.500"/><circle cx="10" cy="8" r="7" fill="#ffd23f" stroke="#18233f" stroke-width="3"/><circle cx="54" cy="8" r="7" fill="#ff8fb5" stroke="#18233f" stroke-width="3"/>'],
+['성찰하는 사람','#91643c',['수업이 끝난 뒤 잘한 점과 부족한 점을 적어 보기','하루를 일기로 돌아보고 내일의 다짐 세우기'],'<rect x="37" y="42" width="20" height="22" rx="3" fill="#fff" stroke="#18233f" stroke-width="3"/><path d="M42 49h10M42 55h7" stroke="#18233f" stroke-width="2.500"/><path d="M52 58l11-14" stroke="#ffd23f" stroke-width="5"/>']];
+const CTX=['학교에서','생활 속에서'],$=i=>document.getElementById(i),grid=$('grid'),wire=$('wire'),board=$('board');
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const face=(i,c='')=>`<svg class="${c}" viewBox="0 0 66 68" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 14c17 0 26 11 26 27S49 65 32 65 6 57 6 41s9-27 26-27z" fill="${P[i][1]}"/><path d="M57 34c3 20-7 31-25 31-15 0-23-6-25-16 14 11 41 9 50-15z" fill="#0002"/><path d="M15 27q4-7 11-8" stroke="#fff8" stroke-width="4"/><g class="open"><circle cx="23" cy="36" r="4.500" fill="#18233f"/><circle cx="40" cy="36" r="4.500" fill="#18233f"/><circle cx="24.500" cy="34.500" r="1.500" fill="#fff"/><circle cx="41.500" cy="34.500" r="1.500" fill="#fff"/><path d="M28 44q3.500 3 7 0" stroke="#18233f" stroke-width="3"/></g><g class="shut" stroke="#18233f" stroke-width="3.500"><path d="M18 37q5-6 9 0M36 37q5-6 9 0"/><path d="M26 43h11q-1 8-5.500 8T26 43z" fill="#fff"/></g>${P[i][3]}</svg>`;
+
+// ---- 효과음 (Web Audio) ----
+let ac,sound=true;try{sound=localStorage.getItem('ib-sound')!=='off'}catch{}
+const wake=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}};
+for(const e of['pointerdown','pointerup','keydown'])addEventListener(e,wake,true);
+const note=(f,at=0,len=.2,type='triangle',vol=.2,to=f)=>{if(!sound||!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.03)};
+const sfx={
+ pick:()=>note(420,0,.1,'sine',.22,640),
+ over:()=>note(880,0,.05,'sine',.09),
+ drop:()=>note(420,0,.13,'sine',.14,240),
+ good:n=>{const f=523*2**([0,2,4,7,9][n%5]/12);note(f,0,.18);note(f*1.5,.09,.35);note(f*3,.09,.3,'sine',.06)},
+ bad:()=>{note(210,0,.16,'square',.07,170);note(160,.15,.24,'square',.07,110)},
+ clear:()=>[523,659,784,1047].forEach((f,i)=>note(f,.25+i*.1,.3)),
+ end:()=>{[523,523,523,698,880].forEach((f,i)=>note(f,.25+[0,.13,.26,.4,.6][i],.3,'triangle',.22));[698,880,1047,1397].forEach(f=>note(f,1.05,1,'triangle',.12))},
+ hint:()=>{note(988,0,.12,'sine',.15);note(1319,.1,.25,'sine',.15)}};
+
+// ---- 문제 만들기: 항목 번호 k = 학습자상*2 + (0 학교 | 1 생활) ----
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+// 사례가 비슷해 헷갈릴 수 있는 짝(탐구·지식, 소통·배려)은 한 판에 함께 내지 않는다
+const TWIN={0:1,1:0,3:6,6:3};
+const split=()=>{const a=mix([0,1]),b=mix([3,6]),r=mix([2,4,5,7,8,9]);return[[a[0],b[0],...r.slice(0,3)],[a[1],b[1],...r.slice(3)]]};
+const deal=ks=>({l:mix(ks),r:mix(ks)});
+let S,sel=null,drag=null,moved=false,lines=[],hintT;
+const fresh=mode=>{let rs;
+ if(mode<2)rs=split().map(g=>g.map(p=>p*2+mode));
+ else{const c=P.map(()=>Math.random()*2|0);rs=[0,1].flatMap(x=>split().map(g=>g.map(p=>p*2+(c[p]^x))))}
+ S={mode,rounds:rs.map(deal),r:0,ok:[],miss:[],end:false};render()};
+const retry=ks=>{const rs=[];
+ for(const k of ks){const p=k>>1;let g=rs.find(g=>g.length<5&&!g.some(x=>x>>1===p||x>>1===TWIN[p]));g?g.push(k):rs.push([k])}
+ for(const g of rs)for(const p of mix(P.keys()))if(g.length<4&&!g.some(x=>x>>1===p||x>>1===TWIN[p]))g.push(p*2+(S.mode<2?S.mode:Math.random()*2|0));
+ S={mode:S.mode,rounds:rs.map(deal),r:0,ok:[],miss:[],end:false};render()};
+
+const say=t=>$('msg').textContent=t;
+const cards=()=>[...grid.querySelectorAll('.card')];
+const card=(side,k)=>grid.querySelector(`.${side}[data-k="${k}"]`);
+const cur=()=>S.rounds[S.r].l,left=()=>cur().filter(k=>!S.ok.includes(k));
+function render(){
+ sel=drag=null;clearTimeout(hintT);
+ document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===S.mode));
+ $('hint').disabled=S.end;$('hint').style.opacity=S.end?.45:1;
+ if(S.end)return finish();
+ grid.style.display='';$('end')?.remove();
+ const {l,r}=S.rounds[S.r];
+ grid.innerHTML=l.map((k,i)=>`<button class="card L" data-k="${k}" style="grid-row:${i+1};--c:${P[k>>1][1]}">${face(k>>1)}<span>${P[k>>1][0]}</span></button>`+
+  `<button class="card R" data-k="${r[i]}" style="grid-row:${i+1}"><span><small>${CTX[r[i]&1]}</small>${P[r[i]>>1][2][r[i]&1]}</span></button>`).join('');
+ l.filter(k=>S.ok.includes(k)).forEach(lock);
+ say('캐릭터를 끌어서 알맞은 사례에 연결하세요.');status();draw()}
+function status(){$('count').textContent=S.end?'':`${S.r+1} / ${S.rounds.length}판`;
+ const c=!S.end&&!left().length;$('next').hidden=!c;
+ if(c){$('next').textContent=S.r+1<S.rounds.length?'다음 판':'결과 보기';say('모두 연결했어요!')}}
+function lock(k){for(const s of['L','R']){const e=card(s,k);e.style.setProperty('--c',P[k>>1][1]);e.classList.add('done');e.setAttribute('aria-disabled','true')}}
+
+// ---- 선 그리기 ----
+const dot=e=>{const b=board.getBoundingClientRect(),r=e.getBoundingClientRect();return[(e.classList.contains('L')?r.right:r.left)-b.left,r.top+r.height/2-b.top]};
+const curve=([x,y],[u,v])=>{const m=(u-x)/2;return`M${x} ${y}C${x+m} ${y} ${u-m} ${v} ${u} ${v}`};
+function draw(){
+ if(!S||S.end){wire.innerHTML='';return}
+ let h=cur().filter(k=>S.ok.includes(k)).map(k=>`<path stroke="${P[k>>1][1]}" d="${curve(dot(card('L',k)),dot(card('R',k)))}"/>`).join('');
+ if(drag?.on){const b=board.getBoundingClientRect(),to=drag.over?dot(drag.over):[drag.x-b.left,drag.y-b.top];
+  h+=`<path stroke="${tint(drag.el)}" stroke-dasharray="${drag.over?'none':'1 13'}" d="${curve(dot(drag.el),to)}"/><circle cx="${to[0]}" cy="${to[1]}" r="8" fill="${tint(drag.el)}" stroke="none"/>`}
+ wire.innerHTML=h}
+const tint=e=>e.classList.contains('L')?P[e.dataset.k>>1][1]:'#8593b8';
+const clean=()=>cards().forEach(e=>{e.classList.remove('on','over','tip');if(e.matches('.R:not(.done)'))e.style.removeProperty('--c')});
+const mark=(e,cls,c)=>{e.classList.add(cls);e.style.setProperty('--c',c)};
+
+// ---- 판정 ----
+function join(a,b){
+ clean();sel=null;const L=a.matches('.L')?a:b,R=L===a?b:a,k=+L.dataset.k,p=k>>1;
+ if(k===+R.dataset.k){S.ok.push(k);lock(k);sfx.good(cur().length-left().length-1);say(`맞았어요! ${P[p][0]}`);
+  if(!left().length){status();S.r+1<S.rounds.length?sfx.clear():sfx.clear();$('next').scrollIntoView({block:'nearest'})}}
+ else{if(!S.miss.includes(k))S.miss.push(k);sfx.bad();say('아쉬워요. 다른 사례와 연결해 보세요.');
+  for(const e of[L,R]){e.classList.remove('bad');void e.offsetWidth;e.classList.add('bad');setTimeout(()=>e.classList.remove('bad'),500)}}
+ draw()}
+const pair=(a,b)=>a&&b&&!b.matches('.done')&&a.matches('.L')!==b.matches('.L');
+
+grid.addEventListener('pointerdown',e=>{const el=e.target.closest('.card');moved=false;
+ if(!el||el.matches('.done')||e.button||drag)return;
+ drag={el,id:e.pointerId,x0:e.clientX,y0:e.clientY,on:false,over:null};try{el.setPointerCapture(e.pointerId)}catch{}});
+grid.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+ drag.x=e.clientX;drag.y=e.clientY;
+ if(!drag.on){if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)<8)return;drag.on=moved=true;clean();sel=null;mark(drag.el,'on',tint(drag.el));sfx.pick()}
+ const t=cards().find(c=>{if(!pair(drag.el,c))return;const r=c.getBoundingClientRect();return drag.x>r.left-16&&drag.x<r.right+16&&drag.y>=r.top-5&&drag.y<=r.bottom+5})||null;
+ if(t!==drag.over){if(drag.over){drag.over.classList.remove('over');if(drag.over.matches('.R'))drag.over.style.removeProperty('--c')}
+  if(t){t.classList.add('over');if(t.matches('.R'))t.style.setProperty('--c',tint(drag.el));sfx.over()}drag.over=t}
+ draw()});
+const stop=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(!d.on)return;
+ if(e.type==='pointerup'&&d.over)join(d.el,d.over);else{clean();sfx.drop();draw()}};
+grid.addEventListener('pointerup',stop);grid.addEventListener('pointercancel',stop);
+grid.addEventListener('contextmenu',e=>e.preventDefault());
+// 눌러서 고르고, 다시 눌러 연결 (키보드도 가능)
+grid.addEventListener('click',e=>{const el=e.target.closest('.card');if(moved){moved=false;return}
+ if(!el||el.matches('.done'))return;
+ if(pair(sel,el))return join(sel,el);
+ const same=sel===el;clean();sel=same?null:el;if(sel){mark(el,'on',tint(el));sfx.pick();say(el.matches('.L')?'이제 알맞은 사례를 누르세요.':'이제 알맞은 학습자상을 누르세요.')}});
+
+$('hint').onclick=()=>{if(S.end||!left().length)return;const k=sel?+sel.dataset.k:left()[0];if(!S.miss.includes(k))S.miss.push(k);
+ clean();sel=null;const two=[card('L',k),card('R',k)];two.forEach(e=>e.classList.add('tip'));sfx.hint();say('반짝이는 두 카드를 연결해 보세요.');clearTimeout(hintT);hintT=setTimeout(()=>two.forEach(e=>e.classList.remove('tip')),2200)};
+$('next').onclick=()=>{if(S.r+1<S.rounds.length){S.r++;render();sfx.pick()}else{S.end=true;render();sfx.end();party()}};
+$('again').onclick=()=>{fresh(S.mode);sfx.pick()};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{fresh(+b.dataset.m);sfx.pick()});
+const showSnd=()=>{$('snd').textContent=sound?'소리 켜짐':'소리 꺼짐';$('snd').setAttribute('aria-pressed',sound)};
+$('snd').onclick=()=>{sound=!sound;showSnd();try{localStorage.setItem('ib-sound',sound?'on':'off')}catch{}sfx.pick()};showSnd();
+$('ref').innerHTML=P.map((p,i)=>`<div><b>${face(i)}${p[0]}</b>${p[2].map((t,c)=>`<p><small>${CTX[c]}</small>${t}</p>`).join('')}</div>`).join('');
+$('book').onclick=()=>$('dlg').showModal();$('close').onclick=()=>$('dlg').close();
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+
+function finish(){
+ status();say('수고했어요!');grid.style.display='none';grid.innerHTML='';wire.innerHTML='';$('end')?.remove();
+ const all=S.rounds.flatMap(r=>r.l),m=S.miss,n=all.length-m.length,ps=[...new Set(all.map(k=>k>>1))].sort((a,b)=>a-b);
+ board.insertAdjacentHTML('beforeend',`<div id="end"><div class="crew">${ps.map(p=>face(p,m.some(k=>k>>1===p)?'miss':'')).join('')}</div>
+ <h2>${m.length?`${all.length}개 중 ${n}개를 한 번에 연결했어요`:`${all.length}개를 모두 한 번에 연결했어요!`}</h2>
+ ${m.length?`<p>다시 살펴볼 짝이에요.</p><ul class="list">${m.map(k=>`<li><b>${P[k>>1][0]}</b>${CTX[k&1]}: ${P[k>>1][2][k&1]}</li>`).join('')}</ul>`:''}
+ <div class="acts">${m.length?'<button class="go" id="re">헷갈린 것 다시 하기</button>':''}<button id="new" class="${m.length?'':'go'}">새로 시작</button></div></div>`);
+ if(m.length)$('re').onclick=()=>{retry(m);sfx.pick()};$('new').onclick=()=>{fresh(S.mode);sfx.pick()}}
+function party(){if(calm.matches)return;for(let i=0;i<50;i++){const b=document.createElement('i');b.className='bit';b.style.cssText=`left:${Math.random()*100}%;background:${i%4?P[i%10][1]:'#ffd23f'}`;document.body.append(b);
+ b.animate([{transform:'none'},{transform:`translate(${Math.random()*160-80}px,${innerHeight+50}px) rotate(${Math.random()*1200}deg)`}],{duration:1800+Math.random()*1800,delay:Math.random()*600,easing:'ease-in',fill:'both'}).onfinish=()=>b.remove()}}
+
+const ro=new ResizeObserver(draw);ro.observe(board);
+const start=d=>{if(d?.S?.rounds){S=d.S;render()}else if(!S)fresh(0)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
+fresh(0);if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script></body></html>
