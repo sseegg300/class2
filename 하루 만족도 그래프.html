@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>하루 만족도 그래프 (Daily Score Graph)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter & Jua -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Jua', sans-serif;
+            background: linear-gradient(135deg, #f3e8ff 0%, #e0f2fe 100%);
+            min-height: 100vh;
+        }
+        .jua-font {
+            font-family: 'Jua', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50 px-4 py-3">
+        <div class="max-w-3xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="text-2xl">📊</span>
+                <h1 class="jua-font text-xl text-indigo-600">데일리 좌표평면 만족도</h1>
+            </div>
+            <div id="date-display" class="text-sm font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-full">
+                <!-- 오늘 날짜 동적 표시 -->
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="flex-grow max-w-3xl w-full mx-auto p-4 md:p-6 flex flex-col justify-center">
+
+        <!-- 안내 메시지 박스 (알림용 커스텀 모달 대용) -->
+        <div id="toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-xl transition-all duration-300 opacity-0 pointer-events-none z-50 text-sm font-medium flex items-center space-x-2">
+            <span id="toast-icon">✨</span>
+            <span id="toast-msg">메시지 내용</span>
+        </div>
+
+        <!-- 탭 네비게이션 (3단계 연동) -->
+        <div class="grid grid-cols-3 gap-2 mb-6 bg-white/60 p-1.5 rounded-2xl shadow-sm backdrop-blur-sm">
+            <button onclick="switchTab(1)" id="tab-btn-1" class="py-3 px-2 rounded-xl jua-font text-sm md:text-base transition-all flex items-center justify-center space-x-1 bg-indigo-600 text-white shadow-md">
+                <span>😊 1단계: 기분 & 점수</span>
+            </button>
+            <button onclick="switchTab(2)" id="tab-btn-2" class="py-3 px-2 rounded-xl jua-font text-sm md:text-base transition-all flex items-center justify-center space-x-1 text-slate-600 hover:bg-white/80">
+                <span>📝 2단계: 한 줄 메모</span>
+            </button>
+            <button onclick="switchTab(3)" id="tab-btn-3" class="py-3 px-2 rounded-xl jua-font text-sm md:text-base transition-all flex items-center justify-center space-x-1 text-slate-600 hover:bg-white/80">
+                <span>📈 3단계: 좌표평면 비교</span>
+            </button>
+        </div>
+
+        <!-- 카드 박스 영역 -->
+        <div class="bg-white rounded-3xl shadow-xl p-6 md:p-8 flex-grow flex flex-col justify-between border border-white/40">
+
+            <!-- [1단계 화면] 기분 고르기 & 점수 매기기 -->
+            <section id="step-1" class="space-y-6">
+                <div>
+                    <h2 class="jua-font text-2xl text-indigo-900 mb-1">오늘 하루, 기분이 어땠나요?</h2>
+                    <p class="text-sm text-slate-500">오늘의 감정을 가장 잘 나타내는 이모지를 골라주세요.</p>
+                </div>
+
+                <!-- 이모지 선택 버튼들 -->
+                <div class="grid grid-cols-5 gap-3">
+                    <button type="button" onclick="selectMood('😆', '최고야!')" class="mood-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-slate-100 hover:border-indigo-400 bg-slate-50 transition-all transform active:scale-95" data-mood="😆">
+                        <span class="text-3xl md:text-4xl mb-1">😆</span>
+                        <span class="text-xs font-medium text-slate-600 jua-font">최고야</span>
+                    </button>
+                    <button type="button" onclick="selectMood('😊', '좋았어')" class="mood-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-slate-100 hover:border-indigo-400 bg-slate-50 transition-all transform active:scale-95" data-mood="😊">
+                        <span class="text-3xl md:text-4xl mb-1">😊</span>
+                        <span class="text-xs font-medium text-slate-600 jua-font">좋았어</span>
+                    </button>
+                    <button type="button" onclick="selectMood('😐', '그저그래')" class="mood-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-slate-100 hover:border-indigo-400 bg-slate-50 transition-all transform active:scale-95" data-mood="😐">
+                        <span class="text-3xl md:text-4xl mb-1">😐</span>
+                        <span class="text-xs font-medium text-slate-600 jua-font">그저그래</span>
+                    </button>
+                    <button type="button" onclick="selectMood('😢', '속상해')" class="mood-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-slate-100 hover:border-indigo-400 bg-slate-50 transition-all transform active:scale-95" data-mood="😢">
+                        <span class="text-3xl md:text-4xl mb-1">😢</span>
+                        <span class="text-xs font-medium text-slate-600 jua-font">속상해</span>
+                    </button>
+                    <button type="button" onclick="selectMood('😡', '화나요')", class="mood-btn flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-slate-100 hover:border-indigo-400 bg-slate-50 transition-all transform active:scale-95" data-mood="😡">
+                        <span class="text-3xl md:text-4xl mb-1">😡</span>
+                        <span class="text-xs font-medium text-slate-600 jua-font">화나요</span>
+                    </button>
+                </div>
+
+                <div class="border-t border-slate-100 pt-5 space-y-5">
+                    <div>
+                        <h3 class="jua-font text-lg text-slate-800 mb-1">영역별 만족도 점수 (1 ~ 10점)</h3>
+                        <p class="text-xs text-slate-500">수학 좌표평면의 좌표처럼 나의 하루를 숫자로 표현해요.</p>
+                    </div>
+
+                    <!-- 학습 만족도 슬라이더 -->
+                    <div class="bg-indigo-50/50 p-4 rounded-2xl space-y-2 border border-indigo-100/50">
+                        <div class="flex justify-between items-center">
+                            <span class="font-semibold text-sm text-indigo-900 flex items-center space-x-1">
+                                <span>📚 오늘의 학습 만족도</span>
+                            </span>
+                            <span id="val-study" class="jua-font text-lg text-indigo-600 bg-white px-3 py-0.5 rounded-full shadow-xs">7점</span>
+                        </div>
+                        <input type="range" id="slider-study" min="1" max="10" value="7" oninput="updateScoreVal('study', this.value)" class="w-full accent-indigo-600 cursor-pointer h-2 bg-indigo-200 rounded-lg">
+                    </div>
+
+                    <!-- 생활 만족도 슬라이더 -->
+                    <div class="bg-emerald-50/50 p-4 rounded-2xl space-y-2 border border-emerald-100/50">
+                        <div class="flex justify-between items-center">
+                            <span class="font-semibold text-sm text-emerald-900 flex items-center space-x-1">
+                                <span>🏃‍♂️ 오늘의 생활/운동 만족도</span>
+                            </span>
+                            <span id="val-life" class="jua-font text-lg text-emerald-600 bg-white px-3 py-0.5 rounded-full shadow-xs">7점</span>
+                        </div>
+                        <input type="range" id="slider-life" min="1" max="10" value="7" oninput="updateScoreVal('life', this.value)" class="w-full accent-emerald-600 cursor-pointer h-2 bg-emerald-200 rounded-lg">
+                    </div>
+
+                    <!-- 기분 만족도 슬라이더 -->
+                    <div class="bg-amber-50/50 p-4 rounded-2xl space-y-2 border border-amber-100/50">
+                        <div class="flex justify-between items-center">
+                            <span class="font-semibold text-sm text-amber-900 flex items-center space-x-1">
+                                <span>💖 오늘의 마인드(기분) 점수</span>
+                            </span>
+                            <span id="val-mind" class="jua-font text-lg text-amber-600 bg-white px-3 py-0.5 rounded-full shadow-xs">7점</span>
+                        </div>
+                        <input type="range" id="slider-mind" min="1" max="10" value="7" oninput="updateScoreVal('mind', this.value)" class="w-full accent-amber-500 cursor-pointer h-2 bg-amber-200 rounded-lg">
+                    </div>
+                </div>
+
+                <!-- 다음 단계 이동 버튼 -->
+                <div class="pt-2">
+                    <button onclick="goToStep(2)" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl jua-font text-lg shadow-lg shadow-indigo-200 transition-all transform active:scale-98 flex items-center justify-center space-x-2">
+                        <span>다음: 한 줄 메모 적기</span>
+                        <span>➡️</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- [2단계 화면] 한 줄 기록 / 좌표평면 메모 -->
+            <section id="step-2" class="space-y-6 hidden">
+                <div>
+                    <h2 class="jua-font text-2xl text-indigo-900 mb-1">오늘의 좌표 메모 (한 줄 기록)</h2>
+                    <p class="text-sm text-slate-500">선택한 기분과 점수에 대한 이유, 잘한 점과 아쉬운 점을 짧게 적어보세요.</p>
+                </div>
+
+                <!-- 선택한 내용 요약 카드 -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div id="summary-mood-icon" class="text-4xl bg-white p-2 rounded-xl shadow-xs">😊</div>
+                        <div>
+                            <div class="text-xs text-slate-400 font-medium">선택된 감정 & 평균 점수</div>
+                            <div id="summary-mood-text" class="jua-font text-slate-800 text-base">좋았어 (평균 7.0점)</div>
+                        </div>
+                    </div>
+                    <button onclick="switchTab(1)" class="text-xs text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl font-semibold transition-all">수정하기</button>
+                </div>
+
+                <!-- 입력 폼들 -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">💡 왜 이런 점수를 주었나요? (이유 한 줄)</label>
+                        <input type="text" id="memo-reason" placeholder="예: 수학 숙소를 끝까지 다 풀어서 뿌듯했다!" class="w-full p-4 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50/50">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">🌟 오늘 가장 잘한 점 (칭찬 한마디)</label>
+                        <input type="text" id="memo-good" placeholder="예: 졸지 않고 수업 시간에 집중함!" class="w-full p-4 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50/50">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">💦 아쉬웠던 점 또는 내일의 다짐</label>
+                        <input type="text" id="memo-bad" placeholder="예: 스마트폰을 너무 오래 보았어..." class="w-full p-4 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-slate-50/50">
+                    </div>
+                </div>
+
+                <!-- 버튼 그룹 -->
+                <div class="flex space-x-3 pt-4">
+                    <button onclick="goToStep(1)" class="w-1/3 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl jua-font text-base transition-all">
+                        ⬅️ 이전
+                    </button>
+                    <button onclick="saveRecord()" class="w-2/3 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl jua-font text-lg shadow-lg shadow-indigo-200 transition-all transform active:scale-98 flex items-center justify-center space-x-2">
+                        <span>💾 기록 저장하기</span>
+                        <span>✨</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- [3단계 화면] 결과 비교 및 좌표평면 그래프 -->
+            <section id="step-3" class="space-y-6 hidden">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <h2 class="jua-font text-2xl text-indigo-900 mb-1">좌표평면 만족도 비교 결과</h2>
+                        <p class="text-sm text-slate-500">저장된 기록들을 좌표평면 꺾은선 및 항목별 막대 그래프로 확인해요.</p>
+                    </div>
+                    <button onclick="clearData()" class="text-xs text-rose-500 hover:text-rose-700 font-semibold bg-rose-50 px-3 py-1.5 rounded-xl transition-all">기록 초기화</button>
+                </div>
+
+                <!-- 꺾은선 그래프 영역 (수학 좌표평면 컨셉) -->
+                <div class="bg-slate-900 text-white p-4 rounded-3xl shadow-inner relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="jua-font text-sm text-indigo-300 flex items-center space-x-1">
+                            <span>📈 일별 평균 점수 꺾은선 그래프 (좌표평면)</span>
+                        </span>
+                        <span class="text-xs text-slate-400">Y축: 1~10점</span>
+                    </div>
+                    <div class="w-full bg-slate-950/80 rounded-2xl p-2 border border-slate-800">
+                        <canvas id="line-chart" class="w-full h-48 block"></canvas>
+                    </div>
+                </div>
+
+                <!-- 막대 비교 그래프 영역 -->
+                <div class="bg-indigo-50/40 p-4 rounded-3xl border border-indigo-100 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="jua-font text-sm text-indigo-900">📊 항목별 누적 평균 점수 비교</span>
+                        <span id="total-record-count" class="text-xs font-semibold text-indigo-600 bg-white px-2.5 py-1 rounded-full shadow-xs">총 0일 기록됨</span>
+                    </div>
+                    <!-- 커스텀 막대 그래프 -->
+                    <div class="space-y-2.5 bg-white p-4 rounded-2xl shadow-xs">
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1 text-slate-600">
+                                <span>📚 학습 만족도 평균</span>
+                                <span id="bar-val-study">0점</span>
+                            </div>
+                            <div class="w-full bg-slate-100 h-3.5 rounded-full overflow-hidden">
+                                <div id="bar-fill-study" class="bg-indigo-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1 text-slate-600">
+                                <span>🏃‍♂️ 생활/운동 만족도 평균</span>
+                                <span id="bar-val-life">0점</span>
+                            </div>
+                            <div class="w-full bg-slate-100 h-3.5 rounded-full overflow-hidden">
+                                <div id="bar-fill-life" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1 text-slate-600">
+                                <span>💖 기분/마인드 만족도 평균</span>
+                                <span id="bar-val-mind">0점</span>
+                            </div>
+                            <div class="w-full bg-slate-100 h-3.5 rounded-full overflow-hidden">
+                                <div id="bar-fill-mind" class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 저장된 기록 목록 카드들 -->
+                <div class="space-y-3">
+                    <h3 class="jua-font text-base text-slate-700">📜 나의 기록 히스토리</h3>
+                    <div id="history-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        <!-- 동적으로 채워짐 -->
+                    </div>
+                </div>
+
+                <!-- 하단 네비게이션 버튼 -->
+                <div class="pt-2">
+                    <button onclick="switchTab(1)" class="w-full py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl jua-font text-base transition-all">
+                        ➕ 오늘 기록 추가/수정하기
+                    </button>
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="text-center py-4 text-xs text-slate-400">
+        중학생을 위한 하루 만족도 그래프 &copy; 2026 Daily Score Graph
+    </footer>
+
+    <!-- 자바스크립트 로직 -->
+    <script>
+        // 전역 상태 데이터 관리
+        let currentMood = { emoji: '😊', label: '좋았어' };
+        let scores = {
+            study: 7,
+            life: 7,
+            mind: 7
+        };
+
+        // 오늘 날짜 문자열 생성 (예: 2026.06.07)
+        const todayStr = getFormattedDate(new Date());
+
+        function getFormattedDate(d) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}.${month}.${day}`;
+        }
+
+        // 초기 실행
+        window.onload = function() {
+            document.getElementById('date-display').innerText = `📅 ${todayStr}`;
+            
+            // 기존 오늘 기록이 있으면 불러오기
+            loadExistingDataForToday();
+            updateSummaryView();
+            renderGraphs();
+
+            // 반응형 캔버스 크기 조절 리스너
+            window.addEventListener('resize', renderLineChart);
+        };
+
+        // 탭 전환 함수 (1~3단계)
+        function switchTab(step) {
+            for (let i = 1; i <= 3; i++) {
+                const section = document.getElementById(`step-${i}`);
+                const btn = document.getElementById(`tab-btn-${i}`);
+                if (i === step) {
+                    section.classList.remove('hidden');
+                    btn.className = "py-3 px-2 rounded-xl jua-font text-sm md:text-base transition-all flex items-center justify-center space-x-1 bg-indigo-600 text-white shadow-md";
+                } else {
+                    section.classList.add('hidden');
+                    btn.className = "py-3 px-2 rounded-xl jua-font text-sm md:text-base transition-all flex items-center justify-center space-x-1 text-slate-600 hover:bg-white/80";
+                }
+            }
+
+            // 3단계로 갈 때 그래프 렌더링 명시적 호출
+            if (step === 3) {
+                setTimeout(renderGraphs, 50);
+            }
+        }
+
+        // 단계 이동 래퍼
+        function goToStep(step) {
+            if (step === 2) {
+                updateSummaryView();
+            }
+            switchTab(step);
+        }
+
+        // 기분 선택 핸들러
+        function selectMood(emoji, label) {
+            currentMood = { emoji, label };
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                if (btn.getAttribute('data-mood') === emoji) {
+                    btn.classList.add('border-indigo-600', 'bg-indigo-50/50', 'ring-2', 'ring-indigo-200');
+                } else {
+                    btn.classList.remove('border-indigo-600', 'bg-indigo-50/50', 'ring-2', 'ring-indigo-200');
+                }
+            });
+            showToast(`${emoji} ${label} 기분으로 선택되었습니다!`);
+        }
+
+        // 점수 슬라이더 조절 핸들러
+        function updateScoreVal(category, val) {
+            scores[category] = parseInt(val);
+            document.getElementById(`val-${category}`).innerText = `${val}점`;
+        }
+
+        // 2단계 요약 뷰 갱신
+        function updateSummaryView() {
+            const avg = ((scores.study + scores.life + scores.mind) / 3).toFixed(1);
+            document.getElementById('summary-mood-icon').innerText = currentMood.emoji;
+            document.getElementById('summary-mood-text').innerText = `${currentMood.label} (평균 ${avg}점)`;
+        }
+
+        // 토스트 알림 표시 함수 (alert 대신 사용)
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.style.opacity = '1';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 2500);
+        }
+
+        // 데이터 저장 함수 (localStorage 활용)
+        function saveRecord() {
+            const reason = document.getElementById('memo-reason').value.trim();
+            const good = document.getElementById('memo-good').value.trim();
+            const bad = document.getElementById('memo-bad').value.trim();
+
+            const avg = parseFloat(((scores.study + scores.life + scores.mind) / 3).toFixed(1));
+
+            const recordItem = {
+                date: todayStr,
+                mood: currentMood,
+                scores: { ...scores },
+                avg: avg,
+                memo: { reason, good, bad }
+            };
+
+            let records = JSON.parse(localStorage.getItem('daily_score_records') || '[]');
+            
+            // 오늘 날짜 데이터가 이미 있으면 덮어쓰기, 없으면 추가
+            const existingIndex = records.findIndex(r => r.date === todayStr);
+            if (existingIndex >= 0) {
+                records[existingIndex] = recordItem;
+            } else {
+                records.push(recordItem);
+            }
+
+            // 날짜순 정렬 (오름차순)
+            records.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            localStorage.setItem('daily_score_records', JSON.stringify(records));
+
+            showToast('성공적으로 저장되었습니다! 3단계 결과를 확인해보세요.');
+            switchTab(3);
+        }
+
+        // 오늘 날짜 기존 데이터 불러오기
+        function loadExistingDataForToday() {
+            let records = JSON.parse(localStorage.getItem('daily_score_records') || '[]');
+            const todayRec = records.find(r => r.date === todayStr);
+            if (todayRec) {
+                currentMood = todayRec.mood;
+                scores = { ...todayRec.scores };
+
+                // UI 반영
+                document.getElementById('slider-study').value = scores.study;
+                document.getElementById('val-study').innerText = `${scores.study}점`;
+                document.getElementById('slider-life').value = scores.life;
+                document.getElementById('val-life').innerText = `${scores.life}점`;
+                document.getElementById('slider-mind').value = scores.mind;
+                document.getElementById('val-mind').innerText = `${scores.mind}점`;
+
+                if (todayRec.memo) {
+                    document.getElementById('memo-reason').value = todayRec.memo.reason || '';
+                    document.getElementById('memo-good').value = todayRec.memo.good || '';
+                    document.getElementById('memo-bad').value = todayRec.memo.bad || '';
+                }
+
+                // 기분 버튼 하이라이트
+                document.querySelectorAll('.mood-btn').forEach(btn => {
+                    if (btn.getAttribute('data-mood') === currentMood.emoji) {
+                        btn.classList.add('border-indigo-600', 'bg-indigo-50/50', 'ring-2', 'ring-indigo-200');
+                    }
+                });
+            } else {
+                // 기본 기분 첫번째 버튼 하이라이트
+                document.querySelector('.mood-btn').classList.add('border-indigo-600', 'bg-indigo-50/50', 'ring-2', 'ring-indigo-200');
+            }
+        }
+
+        // 전체 데이터 초기화
+        function clearData() {
+            if (confirm('정말로 모든 기록을 초기화하시겠습니까?')) {
+                localStorage.removeItem('daily_score_records');
+                renderGraphs();
+                showToast('기록이 초기화되었습니다.');
+            }
+        }
+
+        // 3단계 그래프 렌더링 총괄
+        function renderGraphs() {
+            let records = JSON.parse(localStorage.getItem('daily_score_records') || '[]');
+            
+            // 총 기록 횟수
+            document.getElementById('total-record-count').innerText = `총 ${records.length}일 기록됨`;
+
+            if (records.length === 0) {
+                // 샘플 가상 데이터 제공 (처음 사용하는 학생들을 위해 빈 화면 방지)
+                records = [
+                    { date: '06.01', avg: 6.5, scores: {study: 6, life: 7, mind: 7}, mood: {emoji: '😐'} },
+                    { date: '06.02', avg: 7.3, scores: {study: 7, life: 8, mind: 7}, mood: {emoji: '😊'} },
+                    { date: '06.03', avg: 8.0, scores: {study: 8, life: 8, mind: 8}, mood: {emoji: '😆'} },
+                    { date: '06.04', avg: 7.0, scores: {study: 6, life: 7, mind: 8}, mood: {emoji: '😊'} },
+                    { date: '06.05', avg: 8.7, scores: {study: 9, life: 9, mind: 8}, mood: {emoji: '😆'} }
+                ];
+            }
+
+            // 막대 비교 그래프 계산 (전체 평균)
+            let sumStudy = 0, sumLife = 0, sumMind = 0;
+            records.forEach(r => {
+                sumStudy += r.scores.study;
+                sumLife += r.scores.life;
+                sumMind += r.scores.mind;
+            });
+            const count = records.length;
+            const avgStudy = (sumStudy / count).toFixed(1);
+            const avgLife = (sumLife / count).toFixed(1);
+            const avgMind = (sumMind / count).toFixed(1);
+
+            document.getElementById('bar-val-study').innerText = `${avgStudy}점`;
+            document.getElementById('bar-fill-study').style.width = `${(avgStudy / 10) * 100}%`;
+
+            document.getElementById('bar-val-life').innerText = `${avgLife}점`;
+            document.getElementById('bar-fill-life').style.width = `${(avgLife / 10) * 100}%`;
+
+            document.getElementById('bar-val-mind').innerText = `${avgMind}점`;
+            document.getElementById('bar-fill-mind').style.width = `${(avgMind / 10) * 100}%`;
+
+            // 히스토리 리스트 렌더링
+            const historyListEl = document.getElementById('history-list');
+            historyListEl.innerHTML = '';
+            
+            // 최신순 정렬
+            const sortedDesc = [...records].reverse();
+            sortedDesc.forEach(r => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = "bg-white p-3.5 rounded-2xl border border-slate-100 flex items-center justify-between shadow-xs text-sm";
+                itemDiv.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <span class="text-2xl">${r.mood ? r.mood.emoji : '😊'}</span>
+                        <div>
+                            <div class="font-semibold text-slate-800">${r.date} <span class="text-xs font-normal text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full ml-1">평균 ${r.avg}점</span></div>
+                            <div class="text-xs text-slate-500 truncate max-w-[180px] md:max-w-xs">${r.memo && r.memo.reason ? r.memo.reason : '메모 없음'}</div>
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-400 font-medium">학습:${r.scores.study} 생활:${r.scores.life} 마음:${r.scores.mind}</div>
+                `;
+                historyListEl.appendChild(itemDiv);
+            });
+
+            // 좌표평면 꺾은선 캔버스 그리기
+            renderLineChartCanvas(records);
+        }
+
+        // 순수 HTML Canvas 기반 좌표평면 꺾은선 그래프 구현
+        function renderLineChartCanvas(records) {
+            const canvas = document.getElementById('line-chart');
+            const ctx = canvas.getContext('2d');
+            
+            // 고해상도 대응
+            const dpr = window.devicePixelRatio || 1;
+            const width = canvas.parentElement.clientWidth - 16;
+            const height = 180;
+            
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = `${width}px`;
+            canvas.style.height = `${height}px`;
+            ctx.scale(dpr, dpr);
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 여백 설정
+            const paddingLeft = 30;
+            const paddingRight = 20;
+            const paddingTop = 20;
+            const paddingBottom = 30;
+            const graphWidth = width - paddingLeft - paddingRight;
+            const graphHeight = height - paddingTop - paddingBottom;
+
+            // 좌표평면 격자선 그리기 (Y축 2점 간격: 2, 4, 6, 8, 10)
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+            ctx.fillStyle = '#64748b';
+            ctx.font = '10px Inter';
+
+            for (let score = 2; score <= 10; score += 2) {
+                const y = paddingTop + graphHeight - (score / 10) * graphHeight;
+                ctx.beginPath();
+                ctx.moveTo(paddingLeft, y);
+                ctx.lineTo(width - paddingRight, y);
+                ctx.stroke();
+
+                // Y축 레이블
+                ctx.fillText(score, paddingLeft - 22, y + 4);
+            }
+
+            if (records.length === 0) return;
+
+            // 좌표 점 계산
+            const points = records.map((r, index) => {
+                const x = records.length === 1 
+                    ? paddingLeft + graphWidth / 2 
+                    : paddingLeft + (index / (records.length - 1)) * graphWidth;
+                const y = paddingTop + graphHeight - (r.avg / 10) * graphHeight;
+                return { x, y, data: r };
+            });
+
+            // 꺾은선 그리기 (그라데이션 라인)
+            if (points.length > 1) {
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                for (let i = 1; i < points.length; i++) {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+                ctx.strokeStyle = '#818cf8';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+
+            // 점(Point) 및 X축 날짜 레이블 그리기
+            points.forEach((p, index) => {
+                // 점 그리기
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#4f46e5';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+
+                // X축 날짜 레이블 (글자가 겹치지 않게 간격 조절)
+                if (records.length <= 7 || index % Math.ceil(records.length / 5) === 0) {
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.textAlign = 'center';
+                    // 날짜 형식 중 월.일만 표시
+                    const dateText = p.data.date.length > 5 ? p.data.date.slice(5) : p.data.date;
+                    ctx.fillText(dateText, p.x, height - 8);
+                }
+            });
+        }
+
+        function renderLineChart() {
+            let records = JSON.parse(localStorage.getItem('daily_score_records') || '[]');
+            if (records.length === 0) {
+                records = [
+                    { date: '06.01', avg: 6.5 },
+                    { date: '06.02', avg: 7.3 },
+                    { date: '06.03', avg: 8.0 },
+                    { date: '06.04', avg: 7.0 },
+                    { date: '06.05', avg: 8.7 }
+                ];
+            }
+            renderLineChartCanvas(records);
+        }
+    </script>
+</body>
+</html>
